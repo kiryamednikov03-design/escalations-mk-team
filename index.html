@@ -25,16 +25,51 @@
     body { margin: 0; background: var(--bg); color: var(--text); }
     header {
       background: var(--card); border-bottom: 1px solid var(--border);
-      padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      position: sticky; top: 0; z-index: 40;
     }
     .brand { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 10px; }
     .badge-live { font-size: 12px; background: var(--ok-bg); color: var(--ok-text); padding: 3px 8px; border-radius: 999px; }
-    .wrap { max-width: 1360px; margin: 18px auto; padding: 0 20px; }
+    .header-right { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .notif-wrap { position: relative; }
+    .bell-btn {
+      position: relative; background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 7px 11px; font-size: 16px; line-height: 1;
+    }
+    .bell-badge {
+      position: absolute; top: -6px; right: -6px; background: var(--danger); color: #fff;
+      font-size: 11px; font-weight: 700; min-width: 18px; height: 18px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center; padding: 0 4px;
+    }
+    .notif-dropdown {
+      display: none; position: absolute; right: 0; top: 44px; width: 360px; max-width: 92vw;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, .16); padding: 12px; z-index: 60;
+    }
+    .notif-dropdown.open { display: block; }
+    .notif-item {
+      border-bottom: 1px solid var(--border); padding: 8px 4px; font-size: 13px;
+    }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-item.unread { background: #faf8ff; border-radius: 6px; padding: 8px; }
+
+    .wrap { max-width: 1420px; margin: 18px auto; padding: 0 20px; }
+    .shell { display: grid; grid-template-columns: 230px 1fr; gap: 18px; align-items: start; }
+    @media (max-width: 900px) { .shell { grid-template-columns: 1fr; } }
+    .sidebar { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px; display: grid; gap: 6px; }
+    .nav-btn {
+      width: 100%; text-align: left; background: transparent; border: 1px solid transparent;
+      border-radius: 8px; padding: 10px 12px; font-size: 14px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .nav-btn:hover { background: #f8fafc; }
+    .nav-btn.active { background: var(--accent-soft); color: var(--accent); border-color: #c4b5fd; font-weight: 600; }
+    .nav-count { font-size: 12px; background: #f1f5f9; color: var(--muted); padding: 2px 7px; border-radius: 999px; }
+
     .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
-    @media (max-width: 1050px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 1150px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 560px) { .stats-grid { grid-template-columns: 1fr; } }
     .main-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
-    @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 1020px) { .main-grid { grid-template-columns: 1fr; } }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
     .stat-title { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
     .stat-num { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
@@ -46,6 +81,7 @@
     }
     button { cursor: pointer; font-weight: 500; }
     button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.danger { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
     button.active-filter { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
     .ticket-item {
       border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; cursor: pointer; transition: border-color .15s;
@@ -75,13 +111,18 @@
     .checks { display: flex; gap: 14px; flex-wrap: wrap; background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); margin: 10px 0; }
     .checks label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; cursor: pointer; }
     .toast-box {
-      position: fixed; right: 20px; bottom: 20px; z-index: 100; display: grid; gap: 10px; max-width: 390px;
+      position: fixed; right: 20px; bottom: 20px; z-index: 100; display: grid; gap: 10px; max-width: 400px;
     }
     .toast {
       background: #18181b; color: #fff; border-left: 4px solid #22c55e;
       border-radius: 10px; padding: 14px 16px; box-shadow: 0 10px 25px rgba(0,0,0,.22); font-size: 13px;
     }
+    .toast.warn { border-left-color: #f59e0b; }
     .toast-title { font-weight: 700; margin-bottom: 4px; color: #86efac; }
+    .toast.warn .toast-title { color: #fcd34d; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: left; vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; background: #f8fafc; }
   </style>
 </head>
 <body>
@@ -90,7 +131,25 @@
       <span>Эскалации — MK_Team</span>
       <span class="badge-live">Realtime</span>
     </div>
-    <div id="authBar" style="display:flex; gap:10px; align-items:center;"></div>
+    <div class="header-right">
+      <div class="notif-wrap" id="notifWrap" style="display:none;">
+        <button class="bell-btn" title="Уведомления о статусах" onclick="toggleNotifDropdown(event)">
+          🔔
+          <span class="bell-badge" id="bellBadge" style="display:none;">0</span>
+        </button>
+        <div class="notif-dropdown" id="notifDropdown">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:14px;">Уведомления о статусах</strong>
+            <div style="display:flex; gap:6px;">
+              <button style="padding:4px 8px; font-size:12px;" onclick="markAllNotificationsRead()">Прочитано</button>
+              <button style="padding:4px 8px; font-size:12px;" onclick="clearNotifications()">Очистить</button>
+            </div>
+          </div>
+          <div id="notifList" style="max-height:280px; overflow-y:auto;"></div>
+        </div>
+      </div>
+      <div id="authBar" style="display:flex; gap:10px; align-items:center;"></div>
+    </div>
   </header>
 
   <div class="toast-box" id="toastBox"></div>
@@ -106,25 +165,75 @@
   <div id="appScreen" class="wrap" style="display:none;">
     <div class="stats-grid" id="statsGrid"></div>
 
-    <div class="main-grid">
-      <div class="card">
-        <div class="toolbar">
-          <input id="searchInput" placeholder="Поиск: № диалога, сотрудник, ID продавца..." oninput="renderTickets()" style="flex:1; min-width:220px;" />
+    <div class="shell">
+      <aside class="sidebar" id="sideNav">
+        <button class="nav-btn active" data-section="all" onclick="setSection('all', this)">
+          <span>Все эскалации</span>
+          <span class="nav-count" id="cntAll">0</span>
+        </button>
+        <button class="nav-btn" data-section="assigned" onclick="setSection('assigned', this)">
+          <span>Назначенные мне</span>
+          <span class="nav-count" id="cntAssigned">0</span>
+        </button>
+        <button class="nav-btn" data-section="mine" onclick="setSection('mine', this)">
+          <span>Созданные мной</span>
+          <span class="nav-count" id="cntMine">0</span>
+        </button>
+        <button class="nav-btn" id="navAssign" data-section="assign_bulk" style="display:none;" onclick="setSection('assign_bulk', this)">
+          <span>Распределение</span>
+          <span class="nav-count" id="cntUnassigned">0</span>
+        </button>
+      </aside>
+
+      <div id="ticketsWorkspace">
+        <div class="main-grid">
+          <div class="card">
+            <div class="toolbar">
+              <input id="searchInput" placeholder="Поиск: № диалога, сотрудник, ID продавца..." oninput="renderTickets()" style="flex:1; min-width:220px;" />
+            </div>
+            <div class="toolbar" id="statusFilterBar">
+              <button class="active-filter" onclick="setStatusFilter('all', this)">Все статусы</button>
+              <button onclick="setStatusFilter('Эскалация на супервайзера', this)">На супервайзера</button>
+              <button onclick="setStatusFilter('Требуется информация', this)">Требуется информация</button>
+              <button onclick="setStatusFilter('В работе', this)">В работе</button>
+              <button onclick="setStatusFilter('Новый', this)">Новые</button>
+              <button onclick="setStatusFilter('Решён', this)">Решённые</button>
+            </div>
+            <div id="ticketsList">Загрузка...</div>
+          </div>
+
+          <div class="card" id="ticketDetail">
+            <div class="meta">Выберите заявку слева, чтобы посмотреть детали, назначить ответственного, отметить ошибки/категорию, сменить статус или написать комментарий.</div>
+          </div>
         </div>
-        <div class="toolbar">
-          <button class="active-filter" onclick="setFilter('all', this)">Все</button>
-          <button onclick="setFilter('assigned_to_me', this)">Назначенные мне</button>
-          <button onclick="setFilter('Эскалация на супервайзера', this)">На супервайзера</button>
-          <button onclick="setFilter('Требуется информация', this)">Требуется информация</button>
-          <button onclick="setFilter('В работе', this)">В работе</button>
-          <button onclick="setFilter('Новый', this)">Новые</button>
-          <button onclick="setFilter('Решён', this)">Решённые</button>
-        </div>
-        <div id="ticketsList">Загрузка...</div>
       </div>
 
-      <div class="card" id="ticketDetail">
-        <div class="meta">Выберите заявку слева, чтобы посмотреть детали, назначить ответственного, отметить ошибки/категорию, сменить статус или написать комментарий.</div>
+      <div id="bulkAssignWorkspace" class="card" style="display:none;">
+        <h3 style="margin-top:0;">Массовое распределение эскалаций на экспертов</h3>
+        <div class="toolbar">
+          <select id="bulkCategoryFilter" onchange="renderBulkAssignTable()">
+            <option value="all">Все категории</option>
+          </select>
+          <select id="bulkAssigneeSelect">
+            <option value="">Выберите эксперта / ответственного...</option>
+          </select>
+          <button class="primary" id="btnBulkAssign" onclick="applyBulkAssignment()">Назначить выбранным (<span id="bulkSelectedCount">0</span>)</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px;"><input type="checkbox" id="bulkSelectAll" onchange="toggleSelectAllBulk(this.checked)" /></th>
+                <th>Диалог / Продавец</th>
+                <th>Категория</th>
+                <th>Статус</th>
+                <th>Автор</th>
+                <th>Текущий ответственный</th>
+              </tr>
+            </thead>
+            <tbody id="bulkAssignBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </div>
@@ -172,7 +281,10 @@
     let tickets = [];
     let ticketStatusesMap = {};
     let selectedTicketId = null;
-    let activeFilter = 'all';
+    let activeSection = 'all';
+    let activeStatusFilter = 'all';
+    let bulkSelectedIds = new Set();
+    let notifications = [];
 
     function escapeHtml(str = '') {
       return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -206,17 +318,107 @@
       } catch (_) {}
     }
 
-    function notifyTicketResolved(ticket) {
-      playResolvedSound();
+    function pushNotification(title, body, variant = 'ok', sound = false) {
+      if (sound) playResolvedSound();
+      notifications.unshift({
+        id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+        title,
+        body,
+        time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+        unread: true
+      });
+      notifications = notifications.slice(0, 50);
+      renderNotifications();
+
       const box = document.getElementById('toastBox');
       const toast = document.createElement('div');
-      toast.className = 'toast';
-      toast.innerHTML = `
-        <div class="toast-title">Тикет решён — вернитесь в диалог</div>
-        <div>Диалог №${escapeHtml(ticket.dialog_number || '—')} (продавец ${escapeHtml(ticket.seller_id || '—')}) закрыт со статусом «Решён». Перейдите в диалог с продавцом и отправьте решение.</div>
-      `;
+      toast.className = `toast ${variant === 'warn' ? 'warn' : ''}`;
+      toast.innerHTML = `<div class="toast-title">${escapeHtml(title)}</div><div>${escapeHtml(body)}</div>`;
       box.appendChild(toast);
       setTimeout(() => toast.remove(), 8000);
+    }
+
+    function renderNotifications() {
+      const badge = document.getElementById('bellBadge');
+      const list = document.getElementById('notifList');
+      const unreadCount = notifications.filter(n => n.unread).length;
+
+      if (badge) {
+        if (unreadCount > 0) {
+          badge.style.display = 'inline-flex';
+          badge.textContent = String(unreadCount);
+        } else {
+          badge.style.display = 'none';
+        }
+      }
+
+      if (!list) return;
+      if (!notifications.length) {
+        list.innerHTML = `<div class="meta" style="padding:10px 4px;">Уведомлений об изменении статусов пока нет.</div>`;
+        return;
+      }
+
+      list.innerHTML = notifications.map(n => `
+        <div class="notif-item ${n.unread ? 'unread' : ''}" onclick="markSingleRead('${n.id}')">
+          <div style="display:flex; justify-content:space-between; gap:8px;">
+            <strong style="font-size:13px;">${escapeHtml(n.title)}</strong>
+            <span class="meta">${escapeHtml(n.time)}</span>
+          </div>
+          <div style="margin-top:3px; color:#334155;">${escapeHtml(n.body)}</div>
+        </div>
+      `).join('');
+    }
+
+    function toggleNotifDropdown(e) {
+      e.stopPropagation();
+      document.getElementById('notifDropdown')?.classList.toggle('open');
+    }
+
+    document.addEventListener('click', () => {
+      document.getElementById('notifDropdown')?.classList.remove('open');
+    });
+
+    function markSingleRead(id) {
+      const item = notifications.find(n => n.id === id);
+      if (item) item.unread = false;
+      renderNotifications();
+    }
+
+    function markAllNotificationsRead() {
+      notifications.forEach(n => { n.unread = false; });
+      renderNotifications();
+    }
+
+    function clearNotifications() {
+      notifications = [];
+      renderNotifications();
+    }
+
+    function handleStatusTransition(ticket, prevStatus, nextStatus) {
+      if (!prevStatus || prevStatus === nextStatus) return;
+      const label = `Диалог №${ticket.dialog_number || '—'} (продавец ${ticket.seller_id || '—'})`;
+      if (nextStatus === 'Решён') {
+        pushNotification(
+          'Тикет решён — вернитесь в диалог',
+          `${label}: статус изменён на «Решён». Вернитесь в диалог с продавцом и отправьте решение.`,
+          'ok',
+          true
+        );
+      } else if (nextStatus === 'Требуется информация') {
+        pushNotification(
+          'Требуется информация по эскалации',
+          `${label}: статус «Требуется информация». Пожалуйста, уточните информацию в эскалации.`,
+          'warn',
+          false
+        );
+      } else {
+        pushNotification(
+          `Статус: ${nextStatus}`,
+          `${label}: статус изменён с «${prevStatus}» на «${nextStatus}».`,
+          'ok',
+          false
+        );
+      }
     }
 
     async function signInGoogle() {
@@ -238,8 +440,10 @@
       const gateScreen = document.getElementById('gateScreen');
       const appScreen = document.getElementById('appScreen');
       const authBar = document.getElementById('authBar');
+      const notifWrap = document.getElementById('notifWrap');
 
       if (!sessionUser) {
+        notifWrap.style.display = 'none';
         authBar.innerHTML = `<button class="primary" onclick="signInGoogle()">Войти через Google</button>`;
         gateScreen.style.display = 'block';
         appScreen.style.display = 'none';
@@ -253,6 +457,7 @@
         .maybeSingle();
 
       if (!allowRow) {
+        notifWrap.style.display = 'none';
         authBar.innerHTML = `<span class="meta">${escapeHtml(sessionUser.email)}</span><button onclick="signOut()">Выйти</button>`;
         document.getElementById('gateTitle').textContent = 'Нет доступа к порталу';
         document.getElementById('gateText').textContent = `Почта ${sessionUser.email} не добавлена в список команды. Обратитесь к руководителю.`;
@@ -269,6 +474,19 @@
         .order('full_name', { ascending: true });
       teamMembers = members || [memberProfile];
 
+      if (memberProfile.role === 'supervisor') {
+        document.getElementById('navAssign').style.display = 'flex';
+      }
+
+      const selectAssignee = document.getElementById('bulkAssigneeSelect');
+      if (selectAssignee) {
+        selectAssignee.innerHTML =
+          `<option value="">Выберите эксперта / ответственного...</option>` +
+          teamMembers.map(m => `<option value="${escapeHtml(m.full_name)}">${escapeHtml(m.full_name)} (${escapeHtml(m.role)})</option>`).join('');
+      }
+
+      notifWrap.style.display = 'inline-block';
+      renderNotifications();
       authBar.innerHTML = `
         <span class="meta"><strong>${escapeHtml(memberProfile.full_name)}</strong> (${escapeHtml(memberProfile.email)})</span>
         <button class="primary" onclick="openModal()">+ Новая эскалация</button>
@@ -288,19 +506,72 @@
         return;
       }
       const nextTickets = data || [];
+      const activeIds = new Set(nextTickets.map(t => t.id));
+      Array.from(bulkSelectedIds).forEach(id => { if (!activeIds.has(id)) bulkSelectedIds.delete(id); });
 
       for (const t of nextTickets) {
         const prevStatus = ticketStatusesMap[t.id];
-        if (prevStatus && prevStatus !== 'Решён' && t.status === 'Решён') {
-          notifyTicketResolved(t);
+        if (prevStatus && prevStatus !== t.status) {
+          handleStatusTransition(t, prevStatus, t.status);
         }
         ticketStatusesMap[t.id] = t.status;
       }
 
       tickets = nextTickets;
+      updateNavCounts();
       renderStats();
       renderTickets();
-      if (selectedTicketId) renderDetail();
+      refreshCategoryFilterOptions();
+      renderBulkAssignTable();
+      if (selectedTicketId) {
+        if (tickets.some(x => x.id === selectedTicketId)) {
+          renderDetail();
+        } else {
+          selectedTicketId = null;
+          document.getElementById('ticketDetail').innerHTML = `<div class="meta">Заявка удалена. Выберите другую заявку слева.</div>`;
+        }
+      }
+    }
+
+    function isAssignedToMe(t) {
+      if (!memberProfile) return false;
+      const myName = (memberProfile.full_name || '').trim().toLowerCase();
+      const myEmail = (memberProfile.email || '').trim().toLowerCase();
+      const assName = (t.assignee_name || '').trim().toLowerCase();
+      return Boolean((myName && assName === myName) || (myEmail && assName === myEmail));
+    }
+
+    function isCreatedByMe(t) {
+      if (!memberProfile) return false;
+      const myName = (memberProfile.full_name || '').trim().toLowerCase();
+      const myEmail = (memberProfile.email || '').trim().toLowerCase();
+      return Boolean(
+        (myEmail && (t.author_email || '').trim().toLowerCase() === myEmail) ||
+        (myName && (t.author_name || '').trim().toLowerCase() === myName)
+      );
+    }
+
+    function updateNavCounts() {
+      document.getElementById('cntAll').textContent = String(tickets.length);
+      document.getElementById('cntAssigned').textContent = String(tickets.filter(isAssignedToMe).length);
+      document.getElementById('cntMine').textContent = String(tickets.filter(isCreatedByMe).length);
+      document.getElementById('cntUnassigned').textContent = String(tickets.filter(t => !t.assignee_name).length);
+    }
+
+    function setSection(section, btn) {
+      activeSection = section;
+      document.querySelectorAll('#sideNav .nav-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+
+      const isBulk = section === 'assign_bulk' && memberProfile?.role === 'supervisor';
+      document.getElementById('ticketsWorkspace').style.display = isBulk ? 'none' : 'block';
+      document.getElementById('bulkAssignWorkspace').style.display = isBulk ? 'block' : 'none';
+
+      if (isBulk) {
+        renderBulkAssignTable();
+      } else {
+        renderTickets();
+      }
     }
 
     function renderStats() {
@@ -349,30 +620,19 @@
       `;
     }
 
-    function setFilter(filter, btn) {
-      activeFilter = filter;
-      document.querySelectorAll('.toolbar button').forEach(b => b.classList.remove('active-filter'));
+    function setStatusFilter(filter, btn) {
+      activeStatusFilter = filter;
+      document.querySelectorAll('#statusFilterBar button').forEach(b => b.classList.remove('active-filter'));
       btn.classList.add('active-filter');
       renderTickets();
-    }
-
-    function isAssignedToMe(t) {
-      if (!memberProfile) return false;
-      const myName = (memberProfile.full_name || '').trim().toLowerCase();
-      const myEmail = (memberProfile.email || '').trim().toLowerCase();
-      const assName = (t.assignee_name || '').trim().toLowerCase();
-      return Boolean((myName && assName === myName) || (myEmail && assName === myEmail));
     }
 
     function renderTickets() {
       const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
       const filtered = tickets.filter(t => {
-        const matchesStatus =
-          activeFilter === 'all'
-            ? true
-            : activeFilter === 'assigned_to_me'
-              ? isAssignedToMe(t)
-              : t.status === activeFilter;
+        if (activeSection === 'assigned' && !isAssignedToMe(t)) return false;
+        if (activeSection === 'mine' && !isCreatedByMe(t)) return false;
+        const matchesStatus = activeStatusFilter === 'all' || t.status === activeStatusFilter;
         if (!matchesStatus) return false;
         if (!q) return true;
         const haystack = [
@@ -389,7 +649,7 @@
 
       const list = document.getElementById('ticketsList');
       if (!filtered.length) {
-        list.innerHTML = `<div class="meta">Заявок по текущему фильтру/поиску не найдено.</div>`;
+        list.innerHTML = `<div class="meta">Заявок по текущему разделу/фильтру/поиску не найдено.</div>`;
         return;
       }
 
@@ -408,6 +668,88 @@
           </div>
         </div>
       `).join('');
+    }
+
+    function refreshCategoryFilterOptions() {
+      const select = document.getElementById('bulkCategoryFilter');
+      if (!select) return;
+      const current = select.value;
+      const cats = Array.from(new Set(tickets.map(t => t.category).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'ru'));
+      select.innerHTML =
+        `<option value="all">Все категории</option>` +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      if (cats.includes(current)) select.value = current;
+    }
+
+    function getFilteredBulkTickets() {
+      const cat = document.getElementById('bulkCategoryFilter')?.value || 'all';
+      return tickets.filter(t => cat === 'all' || t.category === cat);
+    }
+
+    function renderBulkAssignTable() {
+      const tbody = document.getElementById('bulkAssignBody');
+      if (!tbody) return;
+      const rows = getFilteredBulkTickets();
+      document.getElementById('bulkSelectedCount').textContent = String(bulkSelectedIds.size);
+
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="meta">Нет эскалаций по выбранной категории.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(t => `
+        <tr>
+          <td><input type="checkbox" ${bulkSelectedIds.has(t.id) ? 'checked' : ''} onchange="toggleBulkRow(${t.id}, this.checked)" /></td>
+          <td><strong>№${escapeHtml(t.dialog_number)}</strong> · Продавец ${escapeHtml(t.seller_id)}<div class="meta">${escapeHtml(t.question_summary)}</div></td>
+          <td>${escapeHtml(t.category || '—')}</td>
+          <td><span class="${statusClass(t.status)}">${escapeHtml(t.status)}</span></td>
+          <td>${escapeHtml(t.author_name || '—')}</td>
+          <td>${t.assignee_name ? `<span class="flag-ass">${escapeHtml(t.assignee_name)}</span>` : '<span class="meta">Не назначен</span>'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function toggleBulkRow(id, checked) {
+      if (checked) bulkSelectedIds.add(id);
+      else bulkSelectedIds.delete(id);
+      document.getElementById('bulkSelectedCount').textContent = String(bulkSelectedIds.size);
+    }
+
+    function toggleSelectAllBulk(checked) {
+      const rows = getFilteredBulkTickets();
+      rows.forEach(t => {
+        if (checked) bulkSelectedIds.add(t.id);
+        else bulkSelectedIds.delete(t.id);
+      });
+      renderBulkAssignTable();
+    }
+
+    async function applyBulkAssignment() {
+      const assignee = document.getElementById('bulkAssigneeSelect')?.value;
+      if (!assignee) {
+        alert('Выберите эксперта / ответственного из списка.');
+        return;
+      }
+      if (!bulkSelectedIds.size) {
+        alert('Отметьте хотя бы одну эскалацию галочкой.');
+        return;
+      }
+
+      const btn = document.getElementById('btnBulkAssign');
+      btn.disabled = true;
+      try {
+        const ids = Array.from(bulkSelectedIds);
+        const { error } = await sb.from('tickets').update({ assignee_name: assignee }).in('id', ids);
+        if (error) throw error;
+        bulkSelectedIds.clear();
+        const selectAll = document.getElementById('bulkSelectAll');
+        if (selectAll) selectAll.checked = false;
+        await loadTickets();
+      } catch (err) {
+        alert('Ошибка массового назначения: ' + err.message);
+      } finally {
+        btn.disabled = false;
+      }
     }
 
     async function selectTicket(id) {
@@ -445,9 +787,12 @@
             <h3 style="margin:4px 0;">${escapeHtml(t.category)}</h3>
             <div class="meta">Сотрудник: ${escapeHtml(t.author_name)} (${escapeHtml(t.author_email)})</div>
           </div>
-          <select onchange="updateTicket(${t.id}, { status: this.value })">
-            ${statuses.map(s => `<option value="${s}" ${t.status === s ? 'selected' : ''}>${s}</option>`).join('')}
-          </select>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <select onchange="updateTicket(${t.id}, { status: this.value })">
+              ${statuses.map(s => `<option value="${s}" ${t.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+            </select>
+            <button class="danger" onclick="deleteTicket(${t.id})">Удалить</button>
+          </div>
         </div>
 
         <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -519,6 +864,25 @@
       `;
     }
 
+    async function deleteTicket(ticketId) {
+      const t = tickets.find(x => x.id === ticketId);
+      const label = t ? `диалог №${t.dialog_number}` : `эскалацию #${ticketId}`;
+      if (!confirm(`Удалить ${label}? Это действие необратимо.`)) return;
+
+      const { error } = await sb.from('tickets').delete().eq('id', ticketId);
+      if (error) {
+        alert('Ошибка удаления: ' + error.message);
+        return;
+      }
+      delete ticketStatusesMap[ticketId];
+      bulkSelectedIds.delete(ticketId);
+      if (selectedTicketId === ticketId) {
+        selectedTicketId = null;
+        document.getElementById('ticketDetail').innerHTML = `<div class="meta">Эскалация удалена. Выберите другую заявку слева.</div>`;
+      }
+      await loadTickets();
+    }
+
     async function updateTicket(ticketId, patch) {
       const current = tickets.find(x => x.id === ticketId);
       if (patch.status === 'В работе' && !patch.assignee_name && !current?.assignee_name && memberProfile?.full_name) {
@@ -529,9 +893,9 @@
         alert('Ошибка обновления: ' + error.message);
         return;
       }
-      if (patch.status === 'Решён' && current && current.status !== 'Решён') {
-        ticketStatusesMap[ticketId] = 'Решён';
-        notifyTicketResolved({ ...current, ...patch });
+      if (patch.status && current && patch.status !== current.status) {
+        ticketStatusesMap[ticketId] = patch.status;
+        handleStatusTransition({ ...current, ...patch }, current.status, patch.status);
       }
       await loadTickets();
     }
@@ -643,6 +1007,7 @@
         fileInput.value = '';
         closeModal();
         selectedTicketId = ticket.id;
+        ticketStatusesMap[ticket.id] = ticket.status;
         await loadTickets();
       } catch (err) {
         alert('Ошибка создания эскалации: ' + err.message);
