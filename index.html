@@ -422,11 +422,12 @@
     }
 
     async function signInGoogle() {
-      await sb.auth.signInWithOAuth({
-        provider: 'google',
-        options: { redirectTo: window.location.href }
-      });
-    }
+  const cleanRedirectUrl = window.location.origin + window.location.pathname;
+  await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: cleanRedirectUrl }
+  });
+}
 
     async function signOut() {
       await sb.auth.signOut();
