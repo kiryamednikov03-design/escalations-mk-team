@@ -58,6 +58,7 @@
     .status.sup { background: var(--danger-soft); color: var(--danger); }
     .status.done { background: var(--ok-bg); color: var(--ok-text); }
     .flag-bad { font-size: 11px; font-weight: 600; background: var(--danger-soft); color: var(--danger); padding: 2px 7px; border-radius: 6px; }
+    .flag-ass { font-size: 11px; font-weight: 600; background: var(--accent-soft); color: var(--accent); padding: 2px 7px; border-radius: 6px; }
     .alert-red {
       color: var(--danger); background: var(--danger-soft); border: 1px solid #fecaca;
       border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 600;
@@ -73,6 +74,14 @@
     .modal { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 560px; }
     .checks { display: flex; gap: 14px; flex-wrap: wrap; background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); margin: 10px 0; }
     .checks label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; cursor: pointer; }
+    .toast-box {
+      position: fixed; right: 20px; bottom: 20px; z-index: 100; display: grid; gap: 10px; max-width: 390px;
+    }
+    .toast {
+      background: #18181b; color: #fff; border-left: 4px solid #22c55e;
+      border-radius: 10px; padding: 14px 16px; box-shadow: 0 10px 25px rgba(0,0,0,.22); font-size: 13px;
+    }
+    .toast-title { font-weight: 700; margin-bottom: 4px; color: #86efac; }
   </style>
 </head>
 <body>
@@ -83,6 +92,8 @@
     </div>
     <div id="authBar" style="display:flex; gap:10px; align-items:center;"></div>
   </header>
+
+  <div class="toast-box" id="toastBox"></div>
 
   <div id="gateScreen" class="wrap" style="display:none; max-width:520px;">
     <div class="card" style="text-align:center; padding:28px;">
@@ -102,6 +113,7 @@
         </div>
         <div class="toolbar">
           <button class="active-filter" onclick="setFilter('all', this)">Все</button>
+          <button onclick="setFilter('assigned_to_me', this)">Назначенные мне</button>
           <button onclick="setFilter('Эскалация на супервайзера', this)">На супервайзера</button>
           <button onclick="setFilter('Требуется информация', this)">Требуется информация</button>
           <button onclick="setFilter('В работе', this)">В работе</button>
@@ -112,7 +124,7 @@
       </div>
 
       <div class="card" id="ticketDetail">
-        <div class="meta">Выберите заявку слева, чтобы посмотреть детали, отметить ошибки/категорию, сменить статус или написать комментарий.</div>
+        <div class="meta">Выберите заявку слева, чтобы посмотреть детали, назначить ответственного, отметить ошибки/категорию, сменить статус или написать комментарий.</div>
       </div>
     </div>
   </div>
@@ -128,15 +140,7 @@
           <div class="alert-red" style="margin-bottom:6px;">
             Проверь, соответствует ли категория вопросу продавца!
           </div>
-          <select id="tCategory" style="width:100%;">
-            <option value="">Выберите категорию диалога *</option>
-            <option value="Финансы и взаиморасчёты">Финансы и взаиморасчёты</option>
-            <option value="Поставки и приёмка">Поставки и приёмка</option>
-            <option value="Карточки товаров и контент">Карточки товаров и контент</option>
-            <option value="Доступы, ИП и кабинет">Доступы, ИП и кабинет</option>
-            <option value="Продвижение и реклама">Продвижение и реклама</option>
-            <option value="Другое">Другое</option>
-          </select>
+          <input id="tCategory" placeholder="Категория диалога (введите вручную) *" style="width:100%;" />
         </div>
 
         <textarea id="tChecked" rows="2" placeholder="Что уже проверено *"></textarea>
@@ -164,7 +168,9 @@
 
     let sessionUser = null;
     let memberProfile = null;
+    let teamMembers = [];
     let tickets = [];
+    let ticketStatusesMap = {};
     let selectedTicketId = null;
     let activeFilter = 'all';
 
@@ -177,6 +183,40 @@
       if (status === 'Требуется информация') return 'status info';
       if (status === 'Решён') return 'status done';
       return 'status';
+    }
+
+    function playResolvedSound() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [659.25, 880];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.14);
+          osc.stop(ctx.currentTime + idx * 0.14 + 0.26);
+        });
+      } catch (_) {}
+    }
+
+    function notifyTicketResolved(ticket) {
+      playResolvedSound();
+      const box = document.getElementById('toastBox');
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.innerHTML = `
+        <div class="toast-title">Тикет решён — вернитесь в диалог</div>
+        <div>Диалог №${escapeHtml(ticket.dialog_number || '—')} (продавец ${escapeHtml(ticket.seller_id || '—')}) закрыт со статусом «Решён». Перейдите в диалог с продавцом и отправьте решение.</div>
+      `;
+      box.appendChild(toast);
+      setTimeout(() => toast.remove(), 8000);
     }
 
     async function signInGoogle() {
@@ -223,6 +263,12 @@
       }
 
       memberProfile = allowRow;
+      const { data: members } = await sb
+        .from('allowed_team_emails')
+        .select('email, full_name, role')
+        .order('full_name', { ascending: true });
+      teamMembers = members || [memberProfile];
+
       authBar.innerHTML = `
         <span class="meta"><strong>${escapeHtml(memberProfile.full_name)}</strong> (${escapeHtml(memberProfile.email)})</span>
         <button class="primary" onclick="openModal()">+ Новая эскалация</button>
@@ -241,7 +287,17 @@
         document.getElementById('ticketsList').innerHTML = `<div class="meta">Ошибка загрузки: ${escapeHtml(error.message)}</div>`;
         return;
       }
-      tickets = data || [];
+      const nextTickets = data || [];
+
+      for (const t of nextTickets) {
+        const prevStatus = ticketStatusesMap[t.id];
+        if (prevStatus && prevStatus !== 'Решён' && t.status === 'Решён') {
+          notifyTicketResolved(t);
+        }
+        ticketStatusesMap[t.id] = t.status;
+      }
+
+      tickets = nextTickets;
       renderStats();
       renderTickets();
       if (selectedTicketId) renderDetail();
@@ -300,16 +356,30 @@
       renderTickets();
     }
 
+    function isAssignedToMe(t) {
+      if (!memberProfile) return false;
+      const myName = (memberProfile.full_name || '').trim().toLowerCase();
+      const myEmail = (memberProfile.email || '').trim().toLowerCase();
+      const assName = (t.assignee_name || '').trim().toLowerCase();
+      return Boolean((myName && assName === myName) || (myEmail && assName === myEmail));
+    }
+
     function renderTickets() {
       const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
       const filtered = tickets.filter(t => {
-        const matchesStatus = activeFilter === 'all' || t.status === activeFilter;
+        const matchesStatus =
+          activeFilter === 'all'
+            ? true
+            : activeFilter === 'assigned_to_me'
+              ? isAssignedToMe(t)
+              : t.status === activeFilter;
         if (!matchesStatus) return false;
         if (!q) return true;
         const haystack = [
           t.dialog_number,
           t.author_name,
           t.author_email,
+          t.assignee_name,
           t.seller_id,
           t.category,
           t.question_summary
@@ -332,6 +402,7 @@
           <div style="font-size:14px; margin-bottom:4px;">${escapeHtml(t.question_summary)}</div>
           <div class="meta">${escapeHtml(t.category)} · Сотрудник: ${escapeHtml(t.author_name)} · ${new Date(t.created_at).toLocaleString('ru-RU')}</div>
           <div class="tags">
+            ${t.assignee_name ? `<span class="flag-ass">Ответственный: ${escapeHtml(t.assignee_name)}</span>` : ''}
             ${t.is_kb_error ? '<span class="flag-bad">Тикет с ошибкой</span>' : ''}
             ${t.is_wrong_category ? '<span class="flag-bad">Категория неверная</span>' : ''}
           </div>
@@ -362,6 +433,10 @@
         .eq('ticket_id', t.id);
 
       const statuses = ['Новый', 'В работе', 'Требуется информация', 'Эскалация на супервайзера', 'Решён', 'Отклонён'];
+      const assigneeOptions = teamMembers.map(m => m.full_name).filter(Boolean);
+      if (t.assignee_name && !assigneeOptions.includes(t.assignee_name)) {
+        assigneeOptions.unshift(t.assignee_name);
+      }
 
       box.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px; flex-wrap:wrap;">
@@ -372,6 +447,14 @@
           </div>
           <select onchange="updateTicket(${t.id}, { status: this.value })">
             ${statuses.map(s => `<option value="${s}" ${t.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </div>
+
+        <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="meta"><strong>Ответственный:</strong></span>
+          <select onchange="updateTicket(${t.id}, { assignee_name: this.value || null })">
+            <option value="">Не назначен</option>
+            ${assigneeOptions.map(name => `<option value="${escapeHtml(name)}" ${t.assignee_name === name ? 'selected' : ''}>${escapeHtml(name)}</option>`).join('')}
           </select>
         </div>
 
@@ -404,7 +487,7 @@
 
         ${(attachments && attachments.length) ? `
           <div style="margin-bottom:12px; font-size:13px;">
-            <div class="meta" style="margin-bottom:4px;"><strong>Скриншоты и файлы:</strong></div>
+            <div class="meta" style="margin-bottom:4px;"><strong>Скриншоты и файлы к заявке:</strong></div>
             ${attachments.map(a => `<div><a href="${escapeHtml(a.file_url)}" target="_blank" rel="noopener">${escapeHtml(a.file_name)}</a></div>`).join('')}
           </div>
         ` : ''}
@@ -416,44 +499,91 @@
                 <div class="comment">
                   <div class="meta"><strong>${escapeHtml(c.author_name)}</strong> · ${new Date(c.created_at).toLocaleString('ru-RU')}</div>
                   <div style="margin-top:4px; white-space:pre-line;">${escapeHtml(c.message)}</div>
+                  ${c.attachment_url ? `<div style="margin-top:6px;"><a href="${escapeHtml(c.attachment_url)}" target="_blank" rel="noopener">Скриншот: ${escapeHtml(c.attachment_name || 'файл')}</a></div>` : ''}
                 </div>
               `).join('')
             : `<div class="meta">Комментариев пока нет.</div>`
           }
         </div>
 
-        <div style="display:flex; gap:8px; margin-top:12px;">
-          <input id="commentInput" placeholder="Написать комментарий..." style="flex:1;" onkeydown="if(event.key==='Enter') addComment(${t.id})" />
-          <button class="primary" onclick="addComment(${t.id})">Отправить</button>
+        <div style="margin-top:12px; display:grid; gap:8px;">
+          <div style="display:flex; gap:8px;">
+            <input id="commentInput" placeholder="Написать комментарий..." style="flex:1;" onkeydown="if(event.key==='Enter') addComment(${t.id})" />
+            <button class="primary" id="btnComment" onclick="addComment(${t.id})">Отправить</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span class="meta">Скриншот к комментарию:</span>
+            <input id="commentFile" type="file" accept="image/*,.pdf" style="font-size:12px; padding:4px;" />
+          </div>
         </div>
       `;
     }
 
     async function updateTicket(ticketId, patch) {
-      if (patch.status === 'В работе' && memberProfile?.full_name) {
+      const current = tickets.find(x => x.id === ticketId);
+      if (patch.status === 'В работе' && !patch.assignee_name && !current?.assignee_name && memberProfile?.full_name) {
         patch.assignee_name = memberProfile.full_name;
       }
       const { error } = await sb.from('tickets').update(patch).eq('id', ticketId);
-      if (error) alert('Ошибка обновления: ' + error.message);
+      if (error) {
+        alert('Ошибка обновления: ' + error.message);
+        return;
+      }
+      if (patch.status === 'Решён' && current && current.status !== 'Решён') {
+        ticketStatusesMap[ticketId] = 'Решён';
+        notifyTicketResolved({ ...current, ...patch });
+      }
+      await loadTickets();
+    }
+
+    async function uploadToBucket(folder, file) {
+      const safeName = `${folder}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+      const { error: upErr } = await sb.storage.from('escalation-files').upload(safeName, file);
+      if (upErr) throw upErr;
+      const { data: pub } = sb.storage.from('escalation-files').getPublicUrl(safeName);
+      return { url: pub.publicUrl, name: file.name };
     }
 
     async function addComment(ticketId) {
       const input = document.getElementById('commentInput');
+      const fileInput = document.getElementById('commentFile');
       const message = input.value.trim();
-      if (!message || !memberProfile) return;
+      const file = fileInput?.files?.[0] || null;
 
-      const { error } = await sb.from('ticket_comments').insert({
-        ticket_id: ticketId,
-        author_email: memberProfile.email,
-        author_name: memberProfile.full_name,
-        message
-      });
-      if (error) {
-        alert('Ошибка комментария: ' + error.message);
-        return;
+      if ((!message && !file) || !memberProfile) return;
+
+      const btn = document.getElementById('btnComment');
+      btn.disabled = true;
+
+      try {
+        let attachment_url = null;
+        let attachment_name = null;
+
+        if (file) {
+          const uploaded = await uploadToBucket(`comments/${ticketId}`, file);
+          attachment_url = uploaded.url;
+          attachment_name = uploaded.name;
+        }
+
+        const { error } = await sb.from('ticket_comments').insert({
+          ticket_id: ticketId,
+          author_email: memberProfile.email,
+          author_name: memberProfile.full_name,
+          message: message || `Приложен скриншот: ${attachment_name}`,
+          attachment_url,
+          attachment_name
+        });
+
+        if (error) throw error;
+
+        input.value = '';
+        if (fileInput) fileInput.value = '';
+        await renderDetail();
+      } catch (err) {
+        alert('Ошибка комментария: ' + err.message);
+      } finally {
+        btn.disabled = false;
       }
-      input.value = '';
-      await renderDetail();
     }
 
     function openModal() { document.getElementById('modal').classList.add('open'); }
@@ -462,7 +592,7 @@
     async function createTicket() {
       const seller_id = document.getElementById('tSellerId').value.trim();
       const dialog_number = document.getElementById('tDialogNum').value.trim();
-      const category = document.getElementById('tCategory').value;
+      const category = document.getElementById('tCategory').value.trim();
       const checked_steps = document.getElementById('tChecked').value.trim();
       const kb_url = document.getElementById('tKbUrl').value.trim() || null;
       const question_summary = document.getElementById('tQuestion').value.trim();
@@ -496,16 +626,12 @@
         if (error) throw error;
 
         for (const file of Array.from(fileInput.files || [])) {
-          const safeName = `${ticket.id}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-          const { error: upErr } = await sb.storage.from('escalation-files').upload(safeName, file);
-          if (!upErr) {
-            const { data: pub } = sb.storage.from('escalation-files').getPublicUrl(safeName);
-            await sb.from('ticket_attachments').insert({
-              ticket_id: ticket.id,
-              file_url: pub.publicUrl,
-              file_name: file.name
-            });
-          }
+          const uploaded = await uploadToBucket(`${ticket.id}`, file);
+          await sb.from('ticket_attachments').insert({
+            ticket_id: ticket.id,
+            file_url: uploaded.url,
+            file_name: uploaded.name
+          });
         }
 
         document.getElementById('tSellerId').value = '';
