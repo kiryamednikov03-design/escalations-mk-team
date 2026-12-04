@@ -14,6 +14,8 @@
       --border: #e2e8f0;
       --accent: #5b21b6;
       --accent-soft: #ede9fe;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
       --warn-bg: #fef3c7;
       --warn-text: #92400e;
       --ok-bg: #dcfce7;
@@ -27,10 +29,18 @@
     }
     .brand { font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 10px; }
     .badge-live { font-size: 12px; background: var(--ok-bg); color: var(--ok-text); padding: 3px 8px; border-radius: 999px; }
-    .container { max-width: 1280px; margin: 20px auto; padding: 0 20px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
-    @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
+    .wrap { max-width: 1360px; margin: 18px auto; padding: 0 20px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+    @media (max-width: 1050px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .stats-grid { grid-template-columns: 1fr; } }
+    .main-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; }
+    @media (max-width: 960px) { .main-grid { grid-template-columns: 1fr; } }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
-    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .stat-title { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .stat-num { font-size: 22px; font-weight: 700; margin-bottom: 8px; }
+    .stat-list { font-size: 13px; display: grid; gap: 4px; max-height: 110px; overflow: auto; }
+    .stat-row { display: flex; justify-content: space-between; gap: 8px; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
     button, select, input, textarea {
       border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-size: 14px; background: #fff; color: var(--text);
     }
@@ -42,66 +52,105 @@
     }
     .ticket-item:hover, .ticket-item.selected { border-color: var(--accent); background: #faf8ff; }
     .ticket-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
     .status { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #f1f5f9; }
     .status.info { background: var(--warn-bg); color: var(--warn-text); }
+    .status.sup { background: var(--danger-soft); color: var(--danger); }
     .status.done { background: var(--ok-bg); color: var(--ok-text); }
+    .flag-bad { font-size: 11px; font-weight: 600; background: var(--danger-soft); color: var(--danger); padding: 2px 7px; border-radius: 6px; }
+    .alert-red {
+      color: var(--danger); background: var(--danger-soft); border: 1px solid #fecaca;
+      border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 600;
+    }
     .meta { font-size: 12px; color: var(--muted); }
     .comment { border-bottom: 1px solid var(--border); padding: 8px 0; }
     .comment:last-child { border-bottom: none; }
-    .form-grid { display: grid; gap: 10px; }
+    .form-grid { display: grid; gap: 10px; max-height: 82vh; overflow-y: auto; }
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: none; align-items: center; justify-content: center; padding: 16px;
+      position: fixed; inset: 0; background: rgba(15, 23, 42, .5); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
     .modal-backdrop.open { display: flex; }
-    .modal { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 520px; }
+    .modal { background: #fff; border-radius: 12px; padding: 20px; width: 100%; max-width: 560px; }
+    .checks { display: flex; gap: 14px; flex-wrap: wrap; background: #f8fafc; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); margin: 10px 0; }
+    .checks label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; cursor: pointer; }
   </style>
 </head>
 <body>
   <header>
     <div class="brand">
-      <span>Эскалации фонда помощи</span>
+      <span>Эскалации — MK_Team</span>
       <span class="badge-live">Realtime</span>
     </div>
-    <div style="display:flex; gap:10px; align-items:center;">
-      <input id="currentUser" placeholder="Ваше имя (например, Кирилл)" style="width:210px;" />
-      <button class="primary" onclick="openModal()">+ Новая заявка</button>
-    </div>
+    <div id="authBar" style="display:flex; gap:10px; align-items:center;"></div>
   </header>
 
-  <div class="container">
-    <div class="card">
-      <div class="filters">
-        <button class="active-filter" data-filter="all" onclick="setFilter('all', this)">Все</button>
-        <button data-filter="Требуется информация" onclick="setFilter('Требуется информация', this)">Требуется информация</button>
-        <button data-filter="В работе" onclick="setFilter('В работе', this)">В работе</button>
-        <button data-filter="Новый" onclick="setFilter('Новый', this)">Новые</button>
-        <button data-filter="Решён" onclick="setFilter('Решён', this)">Решённые</button>
-      </div>
-      <div id="ticketsList">Загрузка...</div>
-    </div>
-
-    <div class="card" id="ticketDetail">
-      <div class="meta">Выберите заявку слева, чтобы посмотреть детали, сменить статус или написать комментарий.</div>
+  <div id="gateScreen" class="wrap" style="display:none; max-width:520px;">
+    <div class="card" style="text-align:center; padding:28px;">
+      <h3 style="margin-top:0;" id="gateTitle">Вход только для команды</h3>
+      <p class="meta" id="gateText" style="margin-bottom:16px;">Авторизуйтесь через Google-аккаунт сотрудника, чтобы работать с эскалациями.</p>
+      <button class="primary" onclick="signInGoogle()">Войти через Google</button>
     </div>
   </div>
 
-  <!-- Модалка создания заявки -->
+  <div id="appScreen" class="wrap" style="display:none;">
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="main-grid">
+      <div class="card">
+        <div class="toolbar">
+          <input id="searchInput" placeholder="Поиск: № диалога, сотрудник, ID продавца..." oninput="renderTickets()" style="flex:1; min-width:220px;" />
+        </div>
+        <div class="toolbar">
+          <button class="active-filter" onclick="setFilter('all', this)">Все</button>
+          <button onclick="setFilter('Эскалация на супервайзера', this)">На супервайзера</button>
+          <button onclick="setFilter('Требуется информация', this)">Требуется информация</button>
+          <button onclick="setFilter('В работе', this)">В работе</button>
+          <button onclick="setFilter('Новый', this)">Новые</button>
+          <button onclick="setFilter('Решён', this)">Решённые</button>
+        </div>
+        <div id="ticketsList">Загрузка...</div>
+      </div>
+
+      <div class="card" id="ticketDetail">
+        <div class="meta">Выберите заявку слева, чтобы посмотреть детали, отметить ошибки/категорию, сменить статус или написать комментарий.</div>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="modal">
     <div class="modal">
       <h3 style="margin-top:0;">Новая эскалация</h3>
       <div class="form-grid">
-        <input id="tTitle" placeholder="Краткая суть (например, Не проходит выплата по ID...)" />
-        <select id="tCategory">
-          <option value="Финансы / Выплаты">Финансы / Выплаты</option>
-          <option value="Доступы / Кабинет">Доступы / Кабинет</option>
-          <option value="Операционка / Статусы">Операционка / Статусы</option>
-          <option value="Другое">Другое</option>
-        </select>
-        <textarea id="tDesc" rows="4" placeholder="Подробности, ID, ссылки на файлы/скриншоты..."></textarea>
-        <input id="tFileUrl" placeholder="Ссылка на файл / скриншот (опционально)" />
+        <input id="tSellerId" placeholder="ID продавца *" />
+        <input id="tDialogNum" placeholder="№ диалога *" />
+
+        <div>
+          <div class="alert-red" style="margin-bottom:6px;">
+            Проверь, соответствует ли категория вопросу продавца!
+          </div>
+          <select id="tCategory" style="width:100%;">
+            <option value="">Выберите категорию диалога *</option>
+            <option value="Финансы и взаиморасчёты">Финансы и взаиморасчёты</option>
+            <option value="Поставки и приёмка">Поставки и приёмка</option>
+            <option value="Карточки товаров и контент">Карточки товаров и контент</option>
+            <option value="Доступы, ИП и кабинет">Доступы, ИП и кабинет</option>
+            <option value="Продвижение и реклама">Продвижение и реклама</option>
+            <option value="Другое">Другое</option>
+          </select>
+        </div>
+
+        <textarea id="tChecked" rows="2" placeholder="Что уже проверено *"></textarea>
+        <input id="tKbUrl" placeholder="Ссылка на базу знаний (если есть)" />
+        <textarea id="tQuestion" rows="3" placeholder="Суть вопроса к эксперту *"></textarea>
+
+        <div>
+          <div class="meta" style="margin-bottom:4px;">Скриншоты / файлы (можно выбрать несколько):</div>
+          <input id="tFiles" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" style="width:100%;" />
+        </div>
+
         <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
           <button onclick="closeModal()">Отмена</button>
-          <button class="primary" onclick="createTicket()">Создать</button>
+          <button class="primary" id="btnCreate" onclick="createTicket()">Создать</button>
         </div>
       </div>
     </div>
@@ -113,22 +162,77 @@
 
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    let sessionUser = null;
+    let memberProfile = null;
     let tickets = [];
     let selectedTicketId = null;
     let activeFilter = 'all';
 
-    const userInput = document.getElementById('currentUser');
-    userInput.value = localStorage.getItem('escalation_user') || '';
-    userInput.addEventListener('input', () => localStorage.setItem('escalation_user', userInput.value.trim()));
+    function escapeHtml(str = '') {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
 
     function statusClass(status) {
+      if (status === 'Эскалация на супервайзера') return 'status sup';
       if (status === 'Требуется информация') return 'status info';
       if (status === 'Решён') return 'status done';
       return 'status';
     }
 
-    function escapeHtml(str = '') {
-      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    async function signInGoogle() {
+      await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.href }
+      });
+    }
+
+    async function signOut() {
+      await sb.auth.signOut();
+      location.reload();
+    }
+
+    async function initAuth() {
+      const { data: { session } } = await sb.auth.getSession();
+      sessionUser = session?.user || null;
+
+      const gateScreen = document.getElementById('gateScreen');
+      const appScreen = document.getElementById('appScreen');
+      const authBar = document.getElementById('authBar');
+
+      if (!sessionUser) {
+        authBar.innerHTML = `<button class="primary" onclick="signInGoogle()">Войти через Google</button>`;
+        gateScreen.style.display = 'block';
+        appScreen.style.display = 'none';
+        return;
+      }
+
+      const { data: allowRow } = await sb
+        .from('allowed_team_emails')
+        .select('email, full_name, role')
+        .ilike('email', sessionUser.email)
+        .maybeSingle();
+
+      if (!allowRow) {
+        authBar.innerHTML = `<span class="meta">${escapeHtml(sessionUser.email)}</span><button onclick="signOut()">Выйти</button>`;
+        document.getElementById('gateTitle').textContent = 'Нет доступа к порталу';
+        document.getElementById('gateText').textContent = `Почта ${sessionUser.email} не добавлена в список команды. Обратитесь к руководителю.`;
+        gateScreen.querySelector('button.primary').style.display = 'none';
+        gateScreen.style.display = 'block';
+        appScreen.style.display = 'none';
+        return;
+      }
+
+      memberProfile = allowRow;
+      authBar.innerHTML = `
+        <span class="meta"><strong>${escapeHtml(memberProfile.full_name)}</strong> (${escapeHtml(memberProfile.email)})</span>
+        <button class="primary" onclick="openModal()">+ Новая эскалация</button>
+        <button onclick="signOut()">Выйти</button>
+      `;
+      gateScreen.style.display = 'none';
+      appScreen.style.display = 'block';
+
+      await loadTickets();
+      subscribeRealtime();
     }
 
     async function loadTickets() {
@@ -138,31 +242,99 @@
         return;
       }
       tickets = data || [];
+      renderStats();
       renderTickets();
       if (selectedTicketId) renderDetail();
     }
 
+    function renderStats() {
+      const total = tickets.length;
+      const byAuthor = {};
+      const byCategory = {};
+      let kbErrors = 0;
+      let wrongCat = 0;
+
+      for (const t of tickets) {
+        const author = t.author_name || t.author_email || 'Не указан';
+        byAuthor[author] = (byAuthor[author] || 0) + 1;
+        byCategory[t.category || 'Другое'] = (byCategory[t.category || 'Другое'] || 0) + 1;
+        if (t.is_kb_error) kbErrors++;
+        if (t.is_wrong_category) wrongCat++;
+      }
+
+      const topAuthors = Object.entries(byAuthor).sort((a, b) => b[1] - a[1]);
+      const topCategories = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
+      const kbPct = total ? Math.round((kbErrors / total) * 100) : 0;
+      const catPct = total ? Math.round((wrongCat / total) * 100) : 0;
+
+      document.getElementById('statsGrid').innerHTML = `
+        <div class="card">
+          <div class="stat-title">Обращений по сотрудникам (всего: ${total})</div>
+          <div class="stat-list">
+            ${topAuthors.length ? topAuthors.map(([name, cnt]) => `<div class="stat-row"><span>${escapeHtml(name)}</span><strong>${cnt}</strong></div>`).join('') : '<span class="meta">Нет данных</span>'}
+          </div>
+        </div>
+        <div class="card">
+          <div class="stat-title">Тикеты с ошибкой (ответ в БЗ)</div>
+          <div class="stat-num">${kbErrors} <span class="meta">(${kbPct}%)</span></div>
+          <div class="meta">Эскалации, где ответ уже есть в базе знаний</div>
+        </div>
+        <div class="card">
+          <div class="stat-title">Неверно выбранная категория</div>
+          <div class="stat-num">${wrongCat} <span class="meta">(${catPct}%)</span></div>
+          <div class="meta">Диалоги с некорректной категорией при подаче</div>
+        </div>
+        <div class="card">
+          <div class="stat-title">Основные категории запросов</div>
+          <div class="stat-list">
+            ${topCategories.length ? topCategories.map(([cat, cnt]) => `<div class="stat-row"><span>${escapeHtml(cat)}</span><strong>${cnt}</strong></div>`).join('') : '<span class="meta">Нет данных</span>'}
+          </div>
+        </div>
+      `;
+    }
+
     function setFilter(filter, btn) {
       activeFilter = filter;
-      document.querySelectorAll('.filters button').forEach(b => b.classList.remove('active-filter'));
+      document.querySelectorAll('.toolbar button').forEach(b => b.classList.remove('active-filter'));
       btn.classList.add('active-filter');
       renderTickets();
     }
 
     function renderTickets() {
-      const filtered = activeFilter === 'all' ? tickets : tickets.filter(t => t.status === activeFilter);
+      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const filtered = tickets.filter(t => {
+        const matchesStatus = activeFilter === 'all' || t.status === activeFilter;
+        if (!matchesStatus) return false;
+        if (!q) return true;
+        const haystack = [
+          t.dialog_number,
+          t.author_name,
+          t.author_email,
+          t.seller_id,
+          t.category,
+          t.question_summary
+        ].filter(Boolean).join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+
       const list = document.getElementById('ticketsList');
       if (!filtered.length) {
-        list.innerHTML = `<div class="meta">Заявок с таким фильтром пока нет.</div>`;
+        list.innerHTML = `<div class="meta">Заявок по текущему фильтру/поиску не найдено.</div>`;
         return;
       }
+
       list.innerHTML = filtered.map(t => `
         <div class="ticket-item ${t.id === selectedTicketId ? 'selected' : ''}" onclick="selectTicket(${t.id})">
           <div class="ticket-top">
-            <strong>#${t.id} · ${escapeHtml(t.title)}</strong>
+            <strong>Диалог №${escapeHtml(t.dialog_number)} · Продавец ${escapeHtml(t.seller_id)}</strong>
             <span class="${statusClass(t.status)}">${escapeHtml(t.status)}</span>
           </div>
-          <div class="meta">${escapeHtml(t.category)} · Автор: ${escapeHtml(t.author_name)} · ${new Date(t.created_at).toLocaleString('ru-RU')}</div>
+          <div style="font-size:14px; margin-bottom:4px;">${escapeHtml(t.question_summary)}</div>
+          <div class="meta">${escapeHtml(t.category)} · Сотрудник: ${escapeHtml(t.author_name)} · ${new Date(t.created_at).toLocaleString('ru-RU')}</div>
+          <div class="tags">
+            ${t.is_kb_error ? '<span class="flag-bad">Тикет с ошибкой</span>' : ''}
+            ${t.is_wrong_category ? '<span class="flag-bad">Категория неверная</span>' : ''}
+          </div>
         </div>
       `).join('');
     }
@@ -189,28 +361,51 @@
         .select('*')
         .eq('ticket_id', t.id);
 
-      const statuses = ['Новый', 'В работе', 'Требуется информация', 'Решён', 'Отклонён'];
+      const statuses = ['Новый', 'В работе', 'Требуется информация', 'Эскалация на супервайзера', 'Решён', 'Отклонён'];
 
       box.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px; flex-wrap:wrap;">
           <div>
-            <div class="meta">Заявка #${t.id} · ${escapeHtml(t.category)}</div>
-            <h3 style="margin:4px 0;">${escapeHtml(t.title)}</h3>
-            <div class="meta">Автор: ${escapeHtml(t.author_name)} ${t.assignee_name ? '· Исполнитель: ' + escapeHtml(t.assignee_name) : ''}</div>
+            <div class="meta">Эскалация #${t.id} · Диалог №${escapeHtml(t.dialog_number)} · ID продавца: <strong>${escapeHtml(t.seller_id)}</strong></div>
+            <h3 style="margin:4px 0;">${escapeHtml(t.category)}</h3>
+            <div class="meta">Сотрудник: ${escapeHtml(t.author_name)} (${escapeHtml(t.author_email)})</div>
           </div>
-          <select onchange="changeStatus(${t.id}, this.value)">
+          <select onchange="updateTicket(${t.id}, { status: this.value })">
             ${statuses.map(s => `<option value="${s}" ${t.status === s ? 'selected' : ''}>${s}</option>`).join('')}
           </select>
         </div>
 
-        <p style="white-space:pre-line; background:#f8fafc; padding:12px; border-radius:8px; border:1px solid var(--border);">
-          ${escapeHtml(t.description)}
-        </p>
+        <div class="checks">
+          <label>
+            <input type="checkbox" ${t.is_kb_error ? 'checked' : ''} onchange="updateTicket(${t.id}, { is_kb_error: this.checked })" />
+            Тикет с ошибкой (есть в БЗ)
+          </label>
+          <label>
+            <input type="checkbox" ${t.is_wrong_category ? 'checked' : ''} onchange="updateTicket(${t.id}, { is_wrong_category: this.checked })" />
+            Категория неверная
+          </label>
+        </div>
+
+        <div style="background:#f8fafc; padding:12px; border-radius:8px; border:1px solid var(--border); margin-bottom:10px;">
+          <div class="meta" style="margin-bottom:4px;"><strong>Суть вопроса к эксперту:</strong></div>
+          <div style="white-space:pre-line;">${escapeHtml(t.question_summary)}</div>
+        </div>
+
+        <div style="background:#f8fafc; padding:12px; border-radius:8px; border:1px solid var(--border); margin-bottom:10px;">
+          <div class="meta" style="margin-bottom:4px;"><strong>Что уже проверено:</strong></div>
+          <div style="white-space:pre-line;">${escapeHtml(t.checked_steps)}</div>
+        </div>
+
+        ${t.kb_url ? `
+          <div style="margin-bottom:10px; font-size:13px;">
+            <strong>База знаний:</strong> <a href="${escapeHtml(t.kb_url)}" target="_blank" rel="noopener">${escapeHtml(t.kb_url)}</a>
+          </div>
+        ` : ''}
 
         ${(attachments && attachments.length) ? `
-          <div style="margin-bottom:14px;">
-            <div class="meta" style="margin-bottom:4px;">Вложения / ссылки:</div>
-            ${attachments.map(a => `<div><a href="${escapeHtml(a.file_url)}" target="_blank" rel="noopener">${escapeHtml(a.file_name || a.file_url)}</a></div>`).join('')}
+          <div style="margin-bottom:12px; font-size:13px;">
+            <div class="meta" style="margin-bottom:4px;"><strong>Скриншоты и файлы:</strong></div>
+            ${attachments.map(a => `<div><a href="${escapeHtml(a.file_url)}" target="_blank" rel="noopener">${escapeHtml(a.file_name)}</a></div>`).join('')}
           </div>
         ` : ''}
 
@@ -228,29 +423,29 @@
         </div>
 
         <div style="display:flex; gap:8px; margin-top:12px;">
-          <input id="commentInput" placeholder="Написать комментарий или уточнение..." style="flex:1;" onkeydown="if(event.key==='Enter') addComment(${t.id})" />
+          <input id="commentInput" placeholder="Написать комментарий..." style="flex:1;" onkeydown="if(event.key==='Enter') addComment(${t.id})" />
           <button class="primary" onclick="addComment(${t.id})">Отправить</button>
         </div>
       `;
     }
 
-    async function changeStatus(ticketId, newStatus) {
-      const actor = userInput.value.trim();
-      const patch = { status: newStatus };
-      if (newStatus === 'В работе' && actor) patch.assignee_name = actor;
+    async function updateTicket(ticketId, patch) {
+      if (patch.status === 'В работе' && memberProfile?.full_name) {
+        patch.assignee_name = memberProfile.full_name;
+      }
       const { error } = await sb.from('tickets').update(patch).eq('id', ticketId);
-      if (error) alert('Ошибка смены статуса: ' + error.message);
+      if (error) alert('Ошибка обновления: ' + error.message);
     }
 
     async function addComment(ticketId) {
       const input = document.getElementById('commentInput');
       const message = input.value.trim();
-      const author = userInput.value.trim() || 'Участник';
-      if (!message) return;
+      if (!message || !memberProfile) return;
 
       const { error } = await sb.from('ticket_comments').insert({
         ticket_id: ticketId,
-        author_name: author,
+        author_email: memberProfile.email,
+        author_name: memberProfile.full_name,
         message
       });
       if (error) {
@@ -265,53 +460,81 @@
     function closeModal() { document.getElementById('modal').classList.remove('open'); }
 
     async function createTicket() {
-      const title = document.getElementById('tTitle').value.trim();
+      const seller_id = document.getElementById('tSellerId').value.trim();
+      const dialog_number = document.getElementById('tDialogNum').value.trim();
       const category = document.getElementById('tCategory').value;
-      const description = document.getElementById('tDesc').value.trim();
-      const fileUrl = document.getElementById('tFileUrl').value.trim();
-      const author = userInput.value.trim() || 'Сотрудник';
+      const checked_steps = document.getElementById('tChecked').value.trim();
+      const kb_url = document.getElementById('tKbUrl').value.trim() || null;
+      const question_summary = document.getElementById('tQuestion').value.trim();
+      const fileInput = document.getElementById('tFiles');
 
-      if (!title || !description) {
-        alert('Заполни суть и описание.');
+      if (!seller_id || !dialog_number || !category || !checked_steps || !question_summary) {
+        alert('Заполни все обязательные поля со звёздочкой (*).');
         return;
       }
 
-      const { data, error } = await sb
-        .from('tickets')
-        .insert({ title, category, description, author_name: author, status: 'Новый' })
-        .select()
-        .single();
+      const btn = document.getElementById('btnCreate');
+      btn.disabled = true;
 
-      if (error) {
-        alert('Ошибка создания: ' + error.message);
-        return;
+      try {
+        const { data: ticket, error } = await sb
+          .from('tickets')
+          .insert({
+            seller_id,
+            dialog_number,
+            category,
+            checked_steps,
+            kb_url,
+            question_summary,
+            author_email: memberProfile.email,
+            author_name: memberProfile.full_name,
+            status: 'Новый'
+          })
+          .select()
+          .single();
+
+        if (error) throw error;
+
+        for (const file of Array.from(fileInput.files || [])) {
+          const safeName = `${ticket.id}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+          const { error: upErr } = await sb.storage.from('escalation-files').upload(safeName, file);
+          if (!upErr) {
+            const { data: pub } = sb.storage.from('escalation-files').getPublicUrl(safeName);
+            await sb.from('ticket_attachments').insert({
+              ticket_id: ticket.id,
+              file_url: pub.publicUrl,
+              file_name: file.name
+            });
+          }
+        }
+
+        document.getElementById('tSellerId').value = '';
+        document.getElementById('tDialogNum').value = '';
+        document.getElementById('tCategory').value = '';
+        document.getElementById('tChecked').value = '';
+        document.getElementById('tKbUrl').value = '';
+        document.getElementById('tQuestion').value = '';
+        fileInput.value = '';
+        closeModal();
+        selectedTicketId = ticket.id;
+        await loadTickets();
+      } catch (err) {
+        alert('Ошибка создания эскалации: ' + err.message);
+      } finally {
+        btn.disabled = false;
       }
-
-      if (fileUrl) {
-        await sb.from('ticket_attachments').insert({
-          ticket_id: data.id,
-          file_url: fileUrl,
-          file_name: 'Ссылка на файл'
-        });
-      }
-
-      document.getElementById('tTitle').value = '';
-      document.getElementById('tDesc').value = '';
-      document.getElementById('tFileUrl').value = '';
-      closeModal();
-      selectedTicketId = data.id;
-      await loadTickets();
     }
 
-    // Подписка на Realtime-изменения
-    sb.channel('escalations-live')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, () => loadTickets())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'ticket_comments' }, () => {
-        if (selectedTicketId) renderDetail();
-      })
-      .subscribe();
+    function subscribeRealtime() {
+      sb.channel('escalations-mk-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tickets' }, () => loadTickets())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'ticket_comments' }, () => {
+          if (selectedTicketId) renderDetail();
+        })
+        .subscribe();
+    }
 
-    loadTickets();
+    initAuth();
   </script>
 </body>
 </html>
